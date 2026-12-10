@@ -1,0 +1,1064 @@
+<!DOCTYPE html>
+<html lang="de" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>SkiFit 2027</title>
+    
+    <!-- PWA & Homescreen Meta-Tags für iOS & Android -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="SkiFit 2027">
+    <meta name="theme-color" content="#0f172a">
+    
+    <!-- Inline SVG App Icon für Homescreen -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230ea5e9'/%3E%3Cpath d='M20 75 L45 35 L60 58 L72 42 L85 75 Z' fill='%23ffffff'/%3E%3Cpath d='M45 35 L52 46 L45 50 L39 45 Z' fill='%23bae6fd'/%3E%3C/svg%3E">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230ea5e9'/%3E%3Cpath d='M20 75 L45 35 L60 58 L72 42 L85 75 Z' fill='%23ffffff'/%3E%3C/svg%3E">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        alpine: {
+                            950: '#080d1a',
+                            900: '#0f172a',
+                            800: '#1e293b',
+                            700: '#334155',
+                            ice: '#38bdf8',
+                            accent: '#f97316',
+                            mint: '#10b981'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #080d1a;
+            color: #f8fafc;
+            -webkit-tap-highlight-color: transparent;
+            overscroll-behavior-y: none;
+        }
+        /* Verstecke Scrollbars für sauberes App-Gefühl */
+        ::-webkit-scrollbar {
+            width: 0px;
+            background: transparent;
+        }
+        .glass-card {
+            background: rgba(30, 41, 59, 0.75);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .safe-bottom {
+            padding-bottom: env(safe-area-inset-bottom, 16px);
+        }
+        .safe-top {
+            padding-top: env(safe-area-inset-top, 12px);
+        }
+        @keyframes pulse-ring {
+            0% { transform: scale(0.95); opacity: 0.7; }
+            50% { transform: scale(1.03); opacity: 1; }
+            100% { transform: scale(0.95); opacity: 0.7; }
+        }
+        .timer-active-glow {
+            animation: pulse-ring 2s infinite ease-in-out;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col max-w-md mx-auto relative shadow-2xl bg-alpine-950 selection:bg-sky-500 selection:text-white">
+
+    <!-- Benachrichtigungs-Banner (Toast) statt alert() -->
+    <div id="toast-container" class="fixed top-4 left-4 right-4 max-w-md mx-auto z-50 pointer-events-none flex flex-col gap-2"></div>
+
+    <!-- Header & Countdown -->
+    <header class="safe-top px-5 pt-4 pb-5 bg-gradient-to-b from-slate-900 to-alpine-950 border-b border-slate-800/80 sticky top-0 z-30">
+        <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-sky-500 to-cyan-300 flex items-center justify-center shadow-lg shadow-sky-500/20">
+                    <svg class="w-5 h-5 text-slate-950" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M14 6l-3.75 5 2.85 3.8-1.6 1.2C9.81 13.75 7 10 7 10l-6 8h22L14 6z"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="font-extrabold text-lg tracking-tight leading-none text-white">SkiFit <span class="text-sky-400">2027</span></h1>
+                    <p class="text-[11px] text-slate-400 font-medium mt-0.5">Ziel: 02. Januar 2027</p>
+                </div>
+            </div>
+            
+            <!-- Homescreen Install Button -->
+            <button onclick="openInstallModal()" class="text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-sky-400 border border-sky-500/30 px-3 py-1.5 rounded-full flex items-center gap-1.5 transition active:scale-95">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v12m0 0l-4-4m4 4l4-4M4 20h16"/>
+                </svg>
+                <span>App-Icon</span>
+            </button>
+        </div>
+
+        <!-- Countdown & Fortschritt Leiste -->
+        <div class="glass-card rounded-2xl p-3.5 flex items-center justify-between">
+            <div>
+                <span class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold block">Countdown bis zur Piste</span>
+                <div class="flex items-baseline gap-2 mt-0.5">
+                    <span id="days-left" class="text-2xl font-extrabold text-white">--</span>
+                    <span class="text-xs text-slate-300 font-medium">Tage</span>
+                    <span class="text-slate-600">•</span>
+                    <span id="sessions-left" class="text-sm font-bold text-sky-400">--</span>
+                    <span class="text-xs text-slate-300">Einheiten offen</span>
+                </div>
+            </div>
+            <div class="text-right">
+                <span id="progress-percent" class="text-lg font-extrabold text-emerald-400">0%</span>
+                <div class="w-20 h-2 bg-slate-800 rounded-full overflow-hidden mt-1">
+                    <div id="progress-bar" class="h-full bg-gradient-to-r from-sky-400 to-emerald-400 transition-all duration-500" style="width: 0%"></div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Hauptinhalt (Tabs) -->
+    <main class="flex-1 px-4 pt-4 pb-28 overflow-y-auto" id="main-scroll">
+        
+        <!-- TAB 1: TRAININGSPLAN -->
+        <section id="tab-plan" class="space-y-4">
+            <!-- Nächstes Workout Hero Card -->
+            <div id="next-workout-card" class="rounded-2xl p-5 bg-gradient-to-br from-sky-600 via-sky-700 to-slate-900 border border-sky-400/30 shadow-xl shadow-sky-950/50 relative overflow-hidden">
+                <div class="relative z-10">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wide bg-white/20 text-white backdrop-blur-sm">
+                            Nächste Einheit
+                        </span>
+                        <span id="next-workout-date" class="text-xs font-semibold text-sky-100">Heute</span>
+                    </div>
+                    <h2 id="next-workout-title" class="text-xl font-extrabold text-white mb-1">Einheit 1: Kraft-Basis</h2>
+                    <p id="next-workout-desc" class="text-xs text-sky-100/90 mb-4 leading-relaxed">6 Übungen • ca. 22 Min. • Fokus: Laktattoleranz & Oberschenkel-Ausdauer</p>
+                    
+                    <button onclick="startNextWorkout()" class="w-full py-3.5 px-4 bg-orange-500 hover:bg-orange-400 active:scale-[0.98] text-white font-bold rounded-xl shadow-lg shadow-orange-600/30 flex items-center justify-center gap-2 transition text-sm">
+                        <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M8 5v14l11-7z"/>
+                        </svg>
+                        <span>Training jetzt starten</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Schnell-Erinnerungs-Banner -->
+            <div class="glass-card rounded-2xl p-3.5 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-amber-500/15 text-amber-400 flex items-center justify-center shrink-0">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h3 class="text-xs font-bold text-white">Nie ein Training vergessen</h3>
+                        <p class="text-[11px] text-slate-400">Alle 10 Termine mit Alarm in deinen Kalender</p>
+                    </div>
+                </div>
+                <button onclick="downloadICS()" class="shrink-0 bg-slate-800 hover:bg-slate-700 text-sky-400 text-xs font-bold px-3 py-2 rounded-xl border border-slate-700 transition active:scale-95">
+                    Kalender
+                </button>
+            </div>
+
+            <!-- Wochen-Übersicht -->
+            <div class="space-y-4 pt-1" id="weeks-container">
+                <!-- Wird dynamisch per JS befüllt -->
+            </div>
+        </section>
+
+        <!-- TAB 2: PISTEN-CHECK (TECHNIK) -->
+        <section id="tab-tech" class="hidden space-y-4">
+            <div class="glass-card rounded-2xl p-4 border-l-4 border-l-sky-400">
+                <h2 class="text-base font-extrabold text-white mb-1">Warum brennen deine Beine?</h2>
+                <p class="text-xs text-slate-300 leading-relaxed">
+                    Wenn du zu weit hinten sitzt (<strong class="text-sky-300">Rücklage</strong>), müssen deine Oberschenkel permanenter Haltearbeit leisten. Mit diesen 3 Technik-Regeln übernimmt dein Skelett die Last und du sparst 50 % Kraft!
+                </p>
+            </div>
+
+            <!-- Tipp 1 -->
+            <div class="glass-card rounded-2xl p-4 space-y-2">
+                <div class="flex items-center gap-2.5">
+                    <span class="w-7 h-7 rounded-lg bg-sky-500/20 text-sky-400 font-extrabold text-sm flex items-center justify-center">1</span>
+                    <h3 class="font-bold text-white text-sm">Schienbeinkontakt halten</h3>
+                </div>
+                <p class="text-xs text-slate-300 leading-relaxed">
+                    Drücke deine Schienbeine aktiv und dauerhaft nach vorne gegen die Zunge des Skischuhs. Spürst du keinen Druck am Schienbein, bist du in der Rücklage.
+                </p>
+                <div class="bg-slate-900/80 rounded-xl p-2.5 text-[11px] text-sky-300 font-medium">
+                    💡 Pisten-Übung: Fahre auf flacher blauer Piste und versuche, die großen Zehen im Schuh leicht anzuheben – das zwingt dich automatisch nach vorne!
+                </div>
+            </div>
+
+            <!-- Tipp 2 -->
+            <div class="glass-card rounded-2xl p-4 space-y-2">
+                <div class="flex items-center gap-2.5">
+                    <span class="w-7 h-7 rounded-lg bg-orange-500/20 text-orange-400 font-extrabold text-sm flex items-center justify-center">2</span>
+                    <h3 class="font-bold text-white text-sm">Sprunggelenk statt nur Knie beugen</h3>
+                </div>
+                <p class="text-xs text-slate-300 leading-relaxed">
+                    Viele gehen in die Hocke, indem sie den Po nach hinten schieben. Beuge stattdessen aktiv das <strong class="text-white">Sprunggelenk</strong>, sodass Knie und Hüfte nach vorne über die Skimitte wandern.
+                </p>
+                <div class="bg-slate-900/80 rounded-xl p-2.5 text-[11px] text-orange-300 font-medium">
+                    💡 Merksatz: „Hände nach vorne ins Blickfeld!“ Wer seine Skistöcke vor sich sieht, kippt nicht nach hinten.
+                </div>
+            </div>
+
+            <!-- Tipp 3 -->
+            <div class="glass-card rounded-2xl p-4 space-y-2">
+                <div class="flex items-center gap-2.5">
+                    <span class="w-7 h-7 rounded-lg bg-emerald-500/20 text-emerald-400 font-extrabold text-sm flex items-center justify-center">3</span>
+                    <h3 class="font-bold text-white text-sm">Taloffene Haltung & Pausen-Taktik</h3>
+                </div>
+                <p class="text-xs text-slate-300 leading-relaxed">
+                    Dein Oberkörper zeigt immer Richtung Tal, während nur die Beine unter dir arbeiten. Und ganz wichtig: Halte <strong class="text-white">bevor</strong> es brennt (alle 150 Höhenmeter kurz lockern).
+                </p>
+                <div class="bg-slate-900/80 rounded-xl p-2.5 text-[11px] text-emerald-300 font-medium">
+                    💡 Regel: Einmal im Laktat-Überschuss braucht der Muskel Stunden zur Erholung. Lieber 3x 20 Sekunden stehen bleiben als 1x komplett festfahren.
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 3: ERINNERUNGEN & EINSTELLUNGEN -->
+        <section id="tab-reminders" class="hidden space-y-4">
+            <div class="glass-card rounded-2xl p-4 space-y-3">
+                <h2 class="text-base font-extrabold text-white">Smart-Erinnerungen einrichten</h2>
+                <p class="text-xs text-slate-300 leading-relaxed">
+                    Da Web-Apps auf dem Smartphone ohne Server keine Push-Nachrichten senden dürfen, wenn sie komplett geschlossen sind, nutzen wir den besten Trick: <strong class="text-sky-400">Kalender-Alarme</strong>.
+                </p>
+
+                <!-- Kalender Export -->
+                <div class="bg-slate-900/90 rounded-xl p-3.5 border border-slate-800 space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold text-white">1. Kalender-Serientermine (.ics)</span>
+                        <span class="text-[10px] bg-emerald-500/20 text-emerald-400 px-2 py-0.5 rounded-full font-bold">Empfohlen</span>
+                    </div>
+                    <p class="text-[11px] text-slate-400">
+                        Lädt eine Kalenderdatei mit allen verbleibenden Trainingstagen (jeweils 18:00 Uhr, inkl. 15-Min-Vorab-Alarm) auf dein Handy.
+                    </p>
+                    <div class="flex items-center gap-2 pt-1">
+                        <label class="text-xs text-slate-300">Uhrzeit:</label>
+                        <input type="time" id="reminder-time" value="18:00" class="bg-slate-800 text-white text-xs font-bold px-2.5 py-1.5 rounded-lg border border-slate-700 focus:outline-none focus:border-sky-400">
+                    </div>
+                    <button onclick="downloadICS()" class="w-full py-3 bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-xs rounded-xl transition active:scale-95 flex items-center justify-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                        </svg>
+                        <span>Alle Termine in Kalender speichern</span>
+                    </button>
+                </div>
+
+                <!-- Browser Notification Test -->
+                <div class="bg-slate-900/90 rounded-xl p-3.5 border border-slate-800 space-y-2.5">
+                    <span class="text-xs font-bold text-white block">2. Live-Browser-Benachrichtigung</span>
+                    <p class="text-[11px] text-slate-400">
+                        Erinnert dich per System-Pop-up, solange die App im Hintergrund geöffnet ist.
+                    </p>
+                    <button onclick="requestNotificationPermission()" class="w-full py-2.5 bg-slate-800 hover:bg-slate-700 text-white font-semibold text-xs rounded-xl border border-slate-700 transition active:scale-95">
+                        Benachrichtigungen aktivieren & testen
+                    </button>
+                </div>
+            </div>
+
+            <!-- Homescreen Anleitung Card -->
+            <div class="glass-card rounded-2xl p-4 space-y-2.5">
+                <h3 class="text-sm font-bold text-white">Als echte App auf dem Homescreen</h3>
+                <div class="text-xs text-slate-300 space-y-2">
+                    <p><strong class="text-sky-400">iPhone (Safari):</strong> Unten auf das Teilen-Symbol <span class="inline-block px-1.5 py-0.5 bg-slate-800 rounded text-[10px]">⍐</span> tippen und <strong class="text-white">„Zum Home-Bildschirm“</strong> wählen.</p>
+                    <p><strong class="text-emerald-400">Android (Chrome):</strong> Oben rechts auf die drei Punkte <span class="inline-block px-1.5 py-0.5 bg-slate-800 rounded text-[10px]">⋮</span> tippen und <strong class="text-white">„App installieren“</strong> bzw. <strong class="text-white">„Zum Startbildschirm“</strong> wählen.</p>
+                </div>
+            </div>
+
+            <!-- Reset Option -->
+            <div class="pt-2 text-center">
+                <button onclick="showResetConfirm()" class="text-xs text-slate-500 hover:text-rose-400 underline transition">
+                    Trainingsfortschritt zurücksetzen
+                </button>
+                <div id="reset-confirm-box" class="hidden mt-3 glass-card p-3 rounded-xl border border-rose-500/30">
+                    <p class="text-xs text-slate-200 mb-2">Wirklich alle abgehakten Einheiten löschen?</p>
+                    <div class="flex justify-center gap-2">
+                        <button onclick="resetProgress()" class="px-3 py-1.5 bg-rose-600 text-white text-xs font-bold rounded-lg">Ja, zurücksetzen</button>
+                        <button onclick="hideResetConfirm()" class="px-3 py-1.5 bg-slate-700 text-white text-xs font-bold rounded-lg">Abbrechen</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Bottom Navigation -->
+    <nav class="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-slate-900/95 backdrop-blur-lg border-t border-slate-800 safe-bottom z-30">
+        <div class="grid grid-cols-3 h-16">
+            <button onclick="switchTab('plan')" id="nav-plan" class="flex flex-col items-center justify-center gap-1 text-sky-400 transition">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/>
+                </svg>
+                <span class="text-[11px] font-bold">Trainingsplan</span>
+            </button>
+            
+            <button onclick="switchTab('tech')" id="nav-tech" class="flex flex-col items-center justify-center gap-1 text-slate-400 hover:text-slate-200 transition">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                </svg>
+                <span class="text-[11px] font-semibold">Pisten-Check</span>
+            </button>
+
+            <button onclick="switchTab('reminders')" id="nav-reminders" class="flex flex-col items-center justify-center gap-1 text-slate-400 hover:text-slate-200 transition">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
+                </svg>
+                <span class="text-[11px] font-semibold">Erinnerung</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- FULLSCREEN WORKOUT PLAYER OVERLAY -->
+    <div id="workout-player" class="fixed inset-0 max-w-md mx-auto bg-alpine-950 z-50 hidden flex-col justify-between safe-top safe-bottom p-5">
+        <!-- Player Top Bar -->
+        <div>
+            <div class="flex items-center justify-between mb-3">
+                <button onclick="closeWorkoutPlayer()" class="p-2 -ml-2 text-slate-400 hover:text-white rounded-xl bg-slate-900">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+                <div class="text-center">
+                    <span id="player-session-title" class="text-xs font-bold uppercase tracking-wider text-sky-400">Einheit 1</span>
+                    <p id="player-step-counter" class="text-[11px] text-slate-400">Schritt 1 von 18</p>
+                </div>
+                <button onclick="toggleMute()" id="mute-btn" class="p-2 -mr-2 text-sky-400 rounded-xl bg-slate-900">
+                    <svg id="icon-sound-on" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/>
+                    </svg>
+                    <svg id="icon-sound-off" class="w-5 h-5 hidden text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15zM17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2"/>
+                    </svg>
+                </button>
+            </div>
+            <!-- Gesamtfortschritt im Workout -->
+            <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                <div id="player-progress-bar" class="h-full bg-sky-400 transition-all duration-300" style="width: 0%"></div>
+            </div>
+        </div>
+
+        <!-- Player Center Stage -->
+        <div class="flex-1 flex flex-col items-center justify-center text-center my-4">
+            <span id="player-phase-badge" class="px-3.5 py-1 rounded-full text-xs font-extrabold uppercase tracking-widest bg-orange-500/20 text-orange-400 border border-orange-500/30 mb-3">
+                BELASTUNG
+            </span>
+            
+            <h2 id="player-exercise-name" class="text-2xl font-extrabold text-white mb-1 px-2">Wandsitzen (Wall Sit)</h2>
+            <p id="player-set-info" class="text-sm font-semibold text-sky-400 mb-6">Satz 1 von 3</p>
+
+            <!-- Großer visueller Timer Ring -->
+            <div id="timer-ring" class="w-52 h-52 rounded-full border-8 border-orange-500/30 bg-slate-900/90 flex flex-col items-center justify-center shadow-2xl relative timer-active-glow">
+                <span id="player-timer-display" class="text-6xl font-black tracking-tight text-white tabular-nums">00:45</span>
+                <span id="player-reps-hint" class="text-xs font-bold text-slate-400 mt-1">Halten & atmen</span>
+            </div>
+
+            <!-- Technik-Hinweis Box -->
+            <div class="mt-6 glass-card rounded-2xl p-4 w-full text-left border-l-4 border-l-sky-400">
+                <span class="text-[10px] uppercase tracking-wider font-bold text-sky-400 block mb-0.5">Technik-Fokus</span>
+                <p id="player-cue" class="text-xs text-slate-200 leading-relaxed font-medium">
+                    Knie exakt im 90°-Winkel, Rücken fest an die Wand drücken. Wenn es brennt: ruhig weiteratmen!
+                </p>
+            </div>
+        </div>
+
+        <!-- Player Controls -->
+        <div class="space-y-3">
+            <div class="grid grid-cols-3 gap-3">
+                <button onclick="prevStep()" class="py-3.5 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold rounded-2xl flex items-center justify-center transition active:scale-95">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
+                    </svg>
+                </button>
+                
+                <button onclick="togglePlayPause()" id="play-pause-btn" class="py-3.5 bg-orange-500 hover:bg-orange-400 text-white font-extrabold rounded-2xl flex items-center justify-center gap-2 shadow-lg shadow-orange-600/30 transition active:scale-95">
+                    <span id="play-pause-text">Pause</span>
+                </button>
+                
+                <button onclick="nextStep()" class="py-3.5 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold rounded-2xl flex items-center justify-center transition active:scale-95">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+                    </svg>
+                </button>
+            </div>
+            <button onclick="finishWorkoutEarly()" class="w-full py-2.5 text-xs font-semibold text-emerald-400 hover:text-emerald-300 transition">
+                ✓ Einheit direkt als erledigt markieren
+            </button>
+        </div>
+    </div>
+
+    <!-- MODAL: ZUM HOMESCREEN HINZUFÜGEN -->
+    <div id="install-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-3xl max-w-sm w-full p-5 space-y-4 shadow-2xl">
+            <div class="flex items-center justify-between">
+                <h3 class="text-base font-extrabold text-white">App auf deinen Homescreen</h3>
+                <button onclick="closeInstallModal()" class="text-slate-400 hover:text-white p-1">✕</button>
+            </div>
+            <p class="text-xs text-slate-300 leading-relaxed">
+                Speichere <strong class="text-sky-400">SkiFit 2027</strong> wie eine normale App auf deinem Startbildschirm, um sofort loszutrainieren:
+            </p>
+            <div class="space-y-3 text-xs">
+                <div class="bg-slate-800/80 p-3 rounded-xl">
+                    <span class="font-bold text-sky-400 block mb-1"> iPhone (Safari)</span>
+                    <span class="text-slate-300">Tippe unten in der Leiste auf das <strong>Teilen-Symbol (⍐)</strong> und wähle <strong>„Zum Home-Bildschirm“</strong>.</span>
+                </div>
+                <div class="bg-slate-800/80 p-3 rounded-xl">
+                    <span class="font-bold text-emerald-400 block mb-1">🤖 Android (Chrome)</span>
+                    <span class="text-slate-300">Tippe oben rechts auf das <strong>Menü (⋮)</strong> und wähle <strong>„Zum Startbildschirm hinzufügen“</strong>.</span>
+                </div>
+            </div>
+            <button onclick="closeInstallModal()" class="w-full py-3 bg-sky-500 text-slate-950 font-extrabold text-xs rounded-xl">
+                Alles klar!
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. DATENSTRUKTUR & TRAININGSPLAN (BIS 2. JAN 2027)
+        // ==========================================
+        const TARGET_DATE = new Date('2027-01-02T09:00:00');
+        
+        // Die 6 Kern-Übungen für Skifahrer
+        const EXERCISES = {
+            wallsit: {
+                name: "Wandsitzen (Wall Sit)",
+                sets: 3,
+                workSec: 45,
+                restSec: 35,
+                repsHint: "45–60 Sek. halten",
+                cue: "Knie exakt 90°, Rücken an die Wand. Nicht abstützen! Laktat-Brennen ruhig wegatmen.",
+                bilateral: false
+            },
+            squats: {
+                name: "Tempo-Kniebeugen",
+                sets: 3,
+                workSec: 50,
+                restSec: 30,
+                repsHint: "12 Wdh. (4s ab / 2s stopp / 1s hoch)",
+                cue: "4 Sekunden extrem langsam absenken, unten 2 Sek. halten, explosiv hoch. Gewicht auf der Fußmitte!",
+                bilateral: false
+            },
+            lunges: {
+                name: "Ausfallschritte (Lunges)",
+                sets: 3,
+                workSec: 30, // pro Bein
+                restSec: 30,
+                repsHint: "10 Wdh. pro Bein",
+                cue: "Großer Schritt vor, hinteres Knie knapp über dem Boden. Wichtig: Vorderes Knie knickt nicht nach innen!",
+                bilateral: true
+            },
+            balance: {
+                name: "Einbeinstand (Ski-Haltung)",
+                sets: 3,
+                workSec: 35, // pro Bein
+                restSec: 20,
+                repsHint: "35–45 Sek. pro Bein",
+                cue: "Knie leicht gebeugt, Sprunggelenk arbeitet. Optional auf einem Kissen oder mit geschlossenen Augen.",
+                bilateral: true
+            },
+            skaters: {
+                name: "Skater-Sprünge (Lateral)",
+                sets: 3,
+                workSec: 40,
+                restSec: 30,
+                repsHint: "16 Sprünge (weich landen)",
+                cue: "Seitlich von einem Bein aufs andere springen. Landung 1 Sek. stabil im Knie abfangen!",
+                bilateral: false
+            },
+            plank: {
+                name: "Unterarm- & Seitstütz",
+                sets: 3,
+                workSec: 40,
+                restSec: 25,
+                repsHint: "40 Sek. halten (Wechsel pro Satz)",
+                cue: "Satz 1: Unterarmstütz • Satz 2: Seitstütz Links • Satz 3: Seitstütz Rechts. Rumpf fest anspannen!",
+                bilateral: false
+            }
+        };
+
+        // 10 Trainingseinheiten verteilt auf die 3 Wochen bis zum 2. Januar 2027
+        const TRAINING_PLAN = [
+            {
+                week: 1,
+                weekTitle: "Woche 1: Basis & Laktat-Gewöhnung",
+                weekSub: "Muskulatur aufwecken & saubere Beinachse lernen",
+                sessions: [
+                    { id: "w1s1", dateStr: "2026-12-11", dayLabel: "Fr, 11. Dez", title: "Einheit 1: Kraft-Basis", intensity: 1.0, exercises: ["wallsit", "squats", "lunges", "balance", "skaters", "plank"] },
+                    { id: "w1s2", dateStr: "2026-12-13", dayLabel: "So, 13. Dez", title: "Einheit 2: Balance & Kante", intensity: 1.0, exercises: ["wallsit", "lunges", "balance", "skaters", "plank"] },
+                    { id: "w1s3", dateStr: "2026-12-15", dayLabel: "Di, 15. Dez", title: "Einheit 3: Oberschenkel-Fokus", intensity: 1.05, exercises: ["wallsit", "squats", "lunges", "balance", "skaters", "plank"] }
+                ]
+            },
+            {
+                week: 2,
+                weekTitle: "Woche 2: Kraftausdauer-Boost",
+                weekSub: "Längere Belastungsphasen gegen das Oberschenkelbrennen",
+                sessions: [
+                    { id: "w2s1", dateStr: "2026-12-18", dayLabel: "Fr, 18. Dez", title: "Einheit 4: Exzentrik-Power", intensity: 1.15, exercises: ["wallsit", "squats", "lunges", "balance", "skaters", "plank"] },
+                    { id: "w2s2", dateStr: "2026-12-20", dayLabel: "So, 20. Dez", title: "Einheit 5: Dynamik & Sprung", intensity: 1.15, exercises: ["wallsit", "squats", "skaters", "balance", "plank"] },
+                    { id: "w2s3", dateStr: "2026-12-22", dayLabel: "Di, 22. Dez", title: "Einheit 6: Pisten-Simulation", intensity: 1.2, exercises: ["wallsit", "squats", "lunges", "balance", "skaters", "plank"] },
+                    { id: "w2s4", dateStr: "2026-12-25", dayLabel: "Fr, 25. Dez", title: "Einheit 7: Feiertags-Burner", intensity: 1.2, exercises: ["wallsit", "lunges", "skaters", "balance", "plank"] }
+                ]
+            },
+            {
+                week: 3,
+                weekTitle: "Woche 3: Feinschliff & Taper",
+                weekSub: "Maximale Spritzigkeit & frische Beine für den 2. Januar",
+                sessions: [
+                    { id: "w3s1", dateStr: "2026-12-27", dayLabel: "So, 27. Dez", title: "Einheit 8: Peak-Belastung", intensity: 1.25, exercises: ["wallsit", "squats", "lunges", "balance", "skaters", "plank"] },
+                    { id: "w3s2", dateStr: "2026-12-29", dayLabel: "Di, 29. Dez", title: "Einheit 9: Schnellkraft & Core", intensity: 1.1, exercises: ["squats", "skaters", "balance", "plank"] },
+                    { id: "w3s3", dateStr: "2026-12-31", dayLabel: "Do, 31. Dez", title: "Einheit 10: Aktivierung (Locker)", intensity: 0.85, exercises: ["wallsit", "balance", "skaters", "plank"] }
+                ]
+            }
+        ];
+
+        // Lokaler Speicher Zustand
+        let completedSessions = JSON.parse(localStorage.getItem('skifit2027_completed') || '[]');
+        let isMuted = false;
+
+        // ==========================================
+        // 2. AUDIO ENGINE (WEB AUDIO API FÜR PIEPTÖNE)
+        // ==========================================
+        let audioCtx = null;
+
+        function playTone(freq = 600, duration = 0.15, type = 'sine') {
+            if (isMuted) return;
+            try {
+                if (!audioCtx) {
+                    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+                
+                gain.gain.setValueAtTime(0.25, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+                
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + duration);
+            } catch (e) {
+                // Audio blockiert oder nicht unterstützt
+            }
+        }
+
+        function playStartSound() {
+            playTone(880, 0.25, 'triangle');
+        }
+
+        function playCountdownBeep() {
+            playTone(520, 0.1, 'sine');
+        }
+
+        function playFinishSound() {
+            playTone(523.25, 0.15, 'triangle');
+            setTimeout(() => playTone(659.25, 0.15, 'triangle'), 150);
+            setTimeout(() => playTone(783.99, 0.35, 'triangle'), 300);
+        }
+
+        function toggleMute() {
+            isMuted = !isMuted;
+            document.getElementById('icon-sound-on').classList.toggle('hidden', isMuted);
+            document.getElementById('icon-sound-off').classList.toggle('hidden', !isMuted);
+            showToast(isMuted ? "Timer-Ton stummgeschaltet" : "Timer-Ton aktiviert");
+        }
+
+        // ==========================================
+        // 3. UI & RENDERING
+        // ==========================================
+        function updateCountdownAndStats() {
+            const now = new Date();
+            const diffTime = TARGET_DATE - now;
+            const daysLeft = Math.max(0, Math.ceil(diffTime / (1000 * 60 * 60 * 24)));
+            
+            const allSessions = TRAINING_PLAN.flatMap(w => w.sessions);
+            const totalCount = allSessions.length;
+            const doneCount = completedSessions.length;
+            const openCount = Math.max(0, totalCount - doneCount);
+            const pct = Math.round((doneCount / totalCount) * 100);
+
+            document.getElementById('days-left').textContent = daysLeft;
+            document.getElementById('sessions-left').textContent = openCount;
+            document.getElementById('progress-percent').textContent = `${pct}%`;
+            document.getElementById('progress-bar').style.width = `${pct}%`;
+
+            // Nächste offene Einheit finden
+            const nextSession = allSessions.find(s => !completedSessions.includes(s.id)) || allSessions[allSessions.length - 1];
+            const heroCard = document.getElementById('next-workout-card');
+            
+            if (doneCount === totalCount) {
+                document.getElementById('next-workout-date').textContent = "Bereit für die Piste!";
+                document.getElementById('next-workout-title').textContent = "Alle 10 Einheiten geschafft! 🎿";
+                document.getElementById('next-workout-desc').textContent = "Deine Beine sind bereit für den 2. Januar. Du kannst jede Einheit jederzeit wiederholen.";
+            } else {
+                document.getElementById('next-workout-date').textContent = nextSession.dayLabel;
+                document.getElementById('next-workout-title').textContent = nextSession.title;
+                document.getElementById('next-workout-desc').textContent = `${nextSession.exercises.length} Übungen • ca. 20–25 Min. • Fokus: Laktat & Kante`;
+            }
+            heroCard.dataset.sessionId = nextSession.id;
+        }
+
+        function renderWeeks() {
+            const container = document.getElementById('weeks-container');
+            container.innerHTML = '';
+
+            TRAINING_PLAN.forEach(weekObj => {
+                const weekEl = document.createElement('div');
+                weekEl.className = 'space-y-2.5';
+                
+                weekEl.innerHTML = `
+                    <div class="px-1">
+                        <h3 class="text-sm font-extrabold text-white">${weekObj.weekTitle}</h3>
+                        <p class="text-[11px] text-slate-400">${weekObj.weekSub}</p>
+                    </div>
+                `;
+
+                const listEl = document.createElement('div');
+                listEl.className = 'space-y-2';
+
+                weekObj.sessions.forEach(session => {
+                    const isDone = completedSessions.includes(session.id);
+                    const card = document.createElement('div');
+                    card.className = `glass-card rounded-2xl p-3.5 transition ${isDone ? 'border-emerald-500/30 bg-emerald-950/10' : ''}`;
+                    
+                    // Übungs-Badges generieren
+                    const exBadges = session.exercises.map(exKey => {
+                        const ex = EXERCISES[exKey];
+                        const sec = Math.round(ex.workSec * session.intensity);
+                        return `<span class="text-[10px] bg-slate-800/90 text-slate-300 px-2 py-0.5 rounded-md">${ex.name.split(' ')[0]} (${sec}s)</span>`;
+                    }).join('');
+
+                    card.innerHTML = `
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-3 flex-1 min-w-0" onclick="openWorkoutPlayer('${session.id}')">
+                                <button onclick="event.stopPropagation(); toggleSessionComplete('${session.id}')" 
+                                    class="w-7 h-7 rounded-xl flex items-center justify-center shrink-0 border transition ${isDone ? 'bg-emerald-500 border-emerald-400 text-slate-950' : 'border-slate-600 bg-slate-800/60 text-transparent hover:border-sky-400'}">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+                                    </svg>
+                                </button>
+                                <div class="truncate cursor-pointer">
+                                    <div class="flex items-center gap-2">
+                                        <span class="text-[11px] font-bold text-sky-400">${session.dayLabel}</span>
+                                        ${isDone ? '<span class="text-[10px] font-bold text-emerald-400">✓ Erledigt</span>' : ''}
+                                    </div>
+                                    <h4 class="text-sm font-bold text-white truncate ${isDone ? 'line-through text-slate-400' : ''}">${session.title}</h4>
+                                </div>
+                            </div>
+                            <button onclick="openWorkoutPlayer('${session.id}')" class="shrink-0 w-9 h-9 rounded-xl bg-sky-500/15 hover:bg-sky-500/30 text-sky-400 flex items-center justify-center transition active:scale-90" title="Training starten">
+                                <svg class="w-4 h-4 ml-0.5" fill="currentColor" viewBox="0 0 24 24">
+                                    <path d="M8 5v14l11-7z"/>
+                                </svg>
+                            </button>
+                        </div>
+                        <div class="flex flex-wrap gap-1.5 mt-2.5 pt-2.5 border-t border-slate-800/80">
+                            ${exBadges}
+                        </div>
+                    `;
+                    listEl.appendChild(card);
+                });
+
+                weekEl.appendChild(listEl);
+                container.appendChild(weekEl);
+            });
+        }
+
+        function toggleSessionComplete(sessionId) {
+            if (completedSessions.includes(sessionId)) {
+                completedSessions = completedSessions.filter(id => id !== sessionId);
+                showToast("Einheit wieder als offen markiert");
+            } else {
+                completedSessions.push(sessionId);
+                playFinishSound();
+                showToast("Stark! Einheit abgeschlossen 💪");
+            }
+            localStorage.setItem('skifit2027_completed', JSON.stringify(completedSessions));
+            updateCountdownAndStats();
+            renderWeeks();
+        }
+
+        // ==========================================
+        // 4. INTERAKTIVER WORKOUT-PLAYER (TIMER)
+        // ==========================================
+        let activeSession = null;
+        let workoutQueue = [];
+        let currentStepIndex = 0;
+        let secondsRemaining = 0;
+        let timerInterval = null;
+        let isPaused = false;
+
+        function buildWorkoutQueue(session) {
+            const queue = [];
+            // 10 Sek. Vorbereitung zu Beginn
+            queue.push({
+                type: 'PREP',
+                badge: 'VORBEREITUNG',
+                name: 'Bereit machen!',
+                setInfo: 'Start in Kürze',
+                duration: 10,
+                repsHint: 'Position einnehmen',
+                cue: 'Stelle dir eine Wasserflasche bereit und lockere kurz die Beine. Gleich geht es los!'
+            });
+
+            session.exercises.forEach((exKey, exIdx) => {
+                const ex = EXERCISES[exKey];
+                const workDuration = Math.round(ex.workSec * session.intensity);
+                
+                for (let s = 1; s <= ex.sets; s++) {
+                    let setLabel = `Satz ${s} von ${ex.sets}`;
+                    if (exKey === 'plank') {
+                        const sides = ['Unterarmstütz (Mitte)', 'Seitstütz Links', 'Seitstütz Rechts'];
+                        setLabel = `${sides[s - 1]} (${s}/${ex.sets})`;
+                    }
+
+                    if (ex.bilateral) {
+                        // Rechts / Links Aufteilung
+                        queue.push({
+                            type: 'WORK',
+                            badge: 'BELASTUNG • RECHTES BEIN',
+                            name: ex.name,
+                            setInfo: `${setLabel} – Rechts`,
+                            duration: workDuration,
+                            repsHint: ex.repsHint,
+                            cue: ex.cue
+                        });
+                        queue.push({
+                            type: 'SWITCH',
+                            badge: 'SEITENWECHSEL',
+                            name: 'Bein wechseln → Links',
+                            setInfo: setLabel,
+                            duration: 5,
+                            repsHint: 'Seitenwechsel',
+                            cue: 'Kurz ausschütteln und sofort das linke Bein belasten!'
+                        });
+                        queue.push({
+                            type: 'WORK',
+                            badge: 'BELASTUNG • LINKES BEIN',
+                            name: ex.name,
+                            setInfo: `${setLabel} – Links`,
+                            duration: workDuration,
+                            repsHint: ex.repsHint,
+                            cue: ex.cue
+                        });
+                    } else {
+                        queue.push({
+                            type: 'WORK',
+                            badge: 'BELASTUNG',
+                            name: ex.name,
+                            setInfo: setLabel,
+                            duration: workDuration,
+                            repsHint: ex.repsHint,
+                            cue: ex.cue
+                        });
+                    }
+
+                    // Pause nach dem Satz (außer nach der allerletzten Übung)
+                    const isVeryLast = (exIdx === session.exercises.length - 1) && (s === ex.sets);
+                    if (!isVeryLast) {
+                        const nextName = (s < ex.sets) ? `${ex.name} (Satz ${s + 1})` : EXERCISES[session.exercises[exIdx + 1]].name;
+                        queue.push({
+                            type: 'REST',
+                            badge: 'PAUSE & LOCKERN',
+                            name: 'Beine ausschütteln',
+                            setInfo: `Danach: ${nextName}`,
+                            duration: ex.restSec,
+                            repsHint: 'Tief durchatmen',
+                            cue: 'Schüttle die Oberschenkel locker aus, damit das Laktat abtransportiert wird.'
+                        });
+                    }
+                }
+            });
+
+            return queue;
+        }
+
+        function startNextWorkout() {
+            const sessionId = document.getElementById('next-workout-card').dataset.sessionId;
+            openWorkoutPlayer(sessionId);
+        }
+
+        function openWorkoutPlayer(sessionId) {
+            const allSessions = TRAINING_PLAN.flatMap(w => w.sessions);
+            activeSession = allSessions.find(s => s.id === sessionId);
+            if (!activeSession) return;
+
+            workoutQueue = buildWorkoutQueue(activeSession);
+            currentStepIndex = 0;
+            isPaused = false;
+
+            document.getElementById('player-session-title').textContent = activeSession.title;
+            document.getElementById('workout-player').classList.remove('hidden');
+            document.getElementById('workout-player').classList.add('flex');
+            
+            loadStep(0);
+            startTimerLoop();
+        }
+
+        function closeWorkoutPlayer() {
+            clearInterval(timerInterval);
+            document.getElementById('workout-player').classList.add('hidden');
+            document.getElementById('workout-player').classList.remove('flex');
+        }
+
+        function loadStep(index) {
+            if (index >= workoutQueue.length) {
+                completeActiveWorkout();
+                return;
+            }
+            currentStepIndex = index;
+            const step = workoutQueue[index];
+            secondsRemaining = step.duration;
+
+            // UI Farben je nach Phase anpassen
+            const badge = document.getElementById('player-phase-badge');
+            const ring = document.getElementById('timer-ring');
+            
+            if (step.type === 'WORK') {
+                badge.className = 'px-3.5 py-1 rounded-full text-xs font-extrabold uppercase tracking-widest bg-orange-500/20 text-orange-400 border border-orange-500/30 mb-3';
+                ring.className = 'w-52 h-52 rounded-full border-8 border-orange-500 bg-slate-900/90 flex flex-col items-center justify-center shadow-2xl relative timer-active-glow';
+                playStartSound();
+            } else if (step.type === 'REST') {
+                badge.className = 'px-3.5 py-1 rounded-full text-xs font-extrabold uppercase tracking-widest bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 mb-3';
+                ring.className = 'w-52 h-52 rounded-full border-8 border-emerald-500/60 bg-slate-900/90 flex flex-col items-center justify-center shadow-2xl relative';
+                playTone(440, 0.2, 'sine');
+            } else {
+                badge.className = 'px-3.5 py-1 rounded-full text-xs font-extrabold uppercase tracking-widest bg-sky-500/20 text-sky-400 border border-sky-500/30 mb-3';
+                ring.className = 'w-52 h-52 rounded-full border-8 border-sky-500/60 bg-slate-900/90 flex flex-col items-center justify-center shadow-2xl relative';
+            }
+
+            badge.textContent = step.badge;
+            document.getElementById('player-exercise-name').textContent = step.name;
+            document.getElementById('player-set-info').textContent = step.setInfo;
+            document.getElementById('player-reps-hint').textContent = step.repsHint;
+            document.getElementById('player-cue').textContent = step.cue;
+            document.getElementById('player-step-counter').textContent = `Schritt ${index + 1} von ${workoutQueue.length}`;
+            
+            const pct = Math.round((index / workoutQueue.length) * 100);
+            document.getElementById('player-progress-bar').style.width = `${pct}%`;
+
+            updateTimerDisplay();
+        }
+
+        function updateTimerDisplay() {
+            const mins = Math.floor(secondsRemaining / 60).toString().padStart(2, '0');
+            const secs = (secondsRemaining % 60).toString().padStart(2, '0');
+            document.getElementById('player-timer-display').textContent = `${mins}:${secs}`;
+        }
+
+        function startTimerLoop() {
+            clearInterval(timerInterval);
+            timerInterval = setInterval(() => {
+                if (isPaused) return;
+                
+                secondsRemaining--;
+                if (secondsRemaining <= 3 && secondsRemaining > 0) {
+                    playCountdownBeep();
+                }
+
+                if (secondsRemaining <= 0) {
+                    loadStep(currentStepIndex + 1);
+                } else {
+                    updateTimerDisplay();
+                }
+            }, 1000);
+        }
+
+        function togglePlayPause() {
+            isPaused = !isPaused;
+            const btnText = document.getElementById('play-pause-text');
+            const btn = document.getElementById('play-pause-btn');
+            if (isPaused) {
+                btnText.textContent = "Weiter";
+                btn.classList.replace('bg-orange-500', 'bg-sky-500');
+            } else {
+                btnText.textContent = "Pause";
+                btn.classList.replace('bg-sky-500', 'bg-orange-500');
+                playTone(600, 0.1);
+            }
+        }
+
+        function nextStep() {
+            loadStep(currentStepIndex + 1);
+        }
+
+        function prevStep() {
+            if (currentStepIndex > 0) {
+                loadStep(currentStepIndex - 1);
+            }
+        }
+
+        function finishWorkoutEarly() {
+            completeActiveWorkout();
+        }
+
+        function completeActiveWorkout() {
+            clearInterval(timerInterval);
+            playFinishSound();
+            if (activeSession && !completedSessions.includes(activeSession.id)) {
+                completedSessions.push(activeSession.id);
+                localStorage.setItem('skifit2027_completed', JSON.stringify(completedSessions));
+            }
+            closeWorkoutPlayer();
+            updateCountdownAndStats();
+            renderWeeks();
+            showToast("🎉 Training abgeschlossen! Deine Oberschenkel werden es dir danken.");
+        }
+
+        // ==========================================
+        // 5. ERINNERUNGEN (.ICS KALENDER & BROWSER PUSH)
+        // ==========================================
+        function downloadICS() {
+            const timeInput = document.getElementById('reminder-time')?.value || "18:00";
+            const [hour, minute] = timeInput.split(':');
+            
+            const allSessions = TRAINING_PLAN.flatMap(w => w.sessions);
+            let icsLines = [
+                "BEGIN:VCALENDAR",
+                "VERSION:2.0",
+                "PRODID:-//SkiFit 2027//Skigymnastik Plan//DE",
+                "CALSCALE:GREGORIAN"
+            ];
+
+            allSessions.forEach(session => {
+                // Datum formatieren YYYYMMDD
+                const dateClean = session.dateStr.replace(/-/g, '');
+                const startDT = `${dateClean}T${hour}${minute}00`;
+                
+                // Endzeit +25 Min
+                const startObj = new Date(`${session.dateStr}T${hour}:${minute}:00`);
+                const endObj = new Date(startObj.getTime() + 25 * 60000);
+                const endHour = endObj.getHours().toString().padStart(2, '0');
+                const endMin = endObj.getMinutes().toString().padStart(2, '0');
+                const endDT = `${dateClean}T${endHour}${endMin}00`;
+
+                icsLines.push(
+                    "BEGIN:VEVENT",
+                    `UID:${session.id}@skifit2027.app`,
+                    `DTSTAMP:20261210T120000Z`,
+                    `DTSTART:${startDT}`,
+                    `DTEND:${endDT}`,
+                    `SUMMARY:🎿 SkiFit 2027: ${session.title}`,
+                    "DESCRIPTION:25 Min. Skigymnastik gegen Oberschenkelbrennen (Wandsitzen, Tempo-Squats, Lunges, Balance). Jetzt SkiFit-App öffnen!",
+                    "BEGIN:VALARM",
+                    "TRIGGER:-PT15M",
+                    "ACTION:DISPLAY",
+                    "DESCRIPTION:In 15 Min startet deine SkiFit-Einheit!",
+                    "END:VALARM",
+                    "END:VEVENT"
+                );
+            });
+
+            icsLines.push("END:VCALENDAR");
+            const blob = new Blob([icsLines.join("\r\n")], { type: "text/calendar;charset=utf-8" });
+            const url = URL.createObjectURL(blob);
+            
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = "SkiFit_2027_Trainingsplan.ics";
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+
+            showToast("📅 Kalenderdatei heruntergeladen! Öffne sie zum Importieren.");
+        }
+
+        function requestNotificationPermission() {
+            if (!("Notification" in window)) {
+                showToast("Dein Browser unterstützt keine System-Benachrichtigungen.");
+                return;
+            }
+            Notification.requestPermission().then(permission => {
+                if (permission === "granted") {
+                    new Notification("🎿 SkiFit 2027 aktiv!", {
+                        body: "Perfekt! Deine Beine werden am 2. Januar 2027 bereit für die Piste sein."
+                    });
+                    showToast("Benachrichtigungen erfolgreich aktiviert!");
+                } else {
+                    showToast("Benachrichtigungen wurden im Browser blockiert.");
+                }
+            });
+        }
+
+        // ==========================================
+        // 6. NAVIGATION, MODALS & TOASTS
+        // ==========================================
+        function switchTab(tabName) {
+            ['plan', 'tech', 'reminders'].forEach(t => {
+                document.getElementById(`tab-${t}`).classList.add('hidden');
+                const navBtn = document.getElementById(`nav-${t}`);
+                navBtn.classList.remove('text-sky-400');
+                navBtn.classList.add('text-slate-400');
+            });
+
+            document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+            const activeNav = document.getElementById(`nav-${tabName}`);
+            activeNav.classList.remove('text-slate-400');
+            activeNav.classList.add('text-sky-400');
+            document.getElementById('main-scroll').scrollTop = 0;
+        }
+
+        function openInstallModal() {
+            document.getElementById('install-modal').classList.remove('hidden');
+            document.getElementById('install-modal').classList.add('flex');
+        }
+
+        function closeInstallModal() {
+            document.getElementById('install-modal').classList.add('hidden');
+            document.getElementById('install-modal').classList.remove('flex');
+        }
+
+        function showResetConfirm() {
+            document.getElementById('reset-confirm-box').classList.remove('hidden');
+        }
+
+        function hideResetConfirm() {
+            document.getElementById('reset-confirm-box').classList.add('hidden');
+        }
+
+        function resetProgress() {
+            completedSessions = [];
+            localStorage.removeItem('skifit2027_completed');
+            hideResetConfirm();
+            updateCountdownAndStats();
+            renderWeeks();
+            showToast("Fortschritt zurückgesetzt");
+        }
+
+        function showToast(message) {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = 'bg-slate-800 border border-sky-500/40 text-white text-xs font-semibold px-4 py-3 rounded-2xl shadow-xl flex items-center justify-between transition-all duration-300 transform translate-y-0 opacity-100';
+            toast.textContent = message;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', '-translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+
+        // Initialisierung beim Laden
+        window.addEventListener('DOMContentLoaded', () => {
+            updateCountdownAndStats();
+            renderWeeks();
+        });
+    </script>
+</body>
+</html>
